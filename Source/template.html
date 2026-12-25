@@ -1,0 +1,85 @@
+<div id="mkb27">
+<style>
+#mkb27{--shade:color-mix(in srgb,var(--foreground) 20%,transparent);--deep:color-mix(in srgb,var(--foreground) 36%,transparent)}
+#mkb27 .desk{margin:14px 0;overflow:hidden;background:color-mix(in srgb,var(--muted) 84%,var(--green) 16%);border-radius:12px;perspective:1800px;position:relative}
+#mkb27 .scene{position:relative;width:88%;aspect-ratio:1.414;margin:5% auto;transform-style:preserve-3d;transition:transform .65s}
+#mkb27 .leaf,#mkb27 .sheet{position:absolute;inset:0 0 0 50%;transform-origin:left;transform-style:preserve-3d;transition:transform .65s ease-in-out}
+#mkb27 .face{position:absolute;inset:0;background-size:100% 100%;backface-visibility:hidden;box-shadow:0 1px 2px var(--deep),1px 7px 16px var(--shade)}
+#mkb27 .face:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,var(--shade),transparent 7%,transparent 98%,var(--shade));opacity:.55}
+#mkb27 .rear{transform:rotateY(180deg)}
+#mkb27 .rear:after{transform:scaleX(-1)}
+#mkb27 .sheet{left:0;transform-origin:center}
+#mkb27 .sheet .face{width:50%}
+#mkb27 .sheet .face:first-child:after{transform:scaleX(-1)}
+#mkb27 .sheet .face:nth-child(2){left:50%}
+#mkb27 .thread{position:absolute;left:50%;top:0;height:100%;width:2px;transform:translateZ(9px);background:linear-gradient(transparent 15%,var(--green) 15% 85%,transparent 85%)}
+#mkb27 .thread:before,#mkb27 .thread:after{content:"";position:absolute;left:-2px;width:6px;height:6px;border-radius:50%;background:var(--green);top:15%}
+#mkb27 .thread:after{top:85%}
+#mkb27 .bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#mkb27 .bar span{flex:1;text-align:center}
+@media(prefers-reduced-motion:reduce){#mkb27 *{transition:none!important;animation:none!important}}
+</style>
+<div class="viz-controls">
+<button class="btn" aria-pressed="true">Гортати</button>
+<button class="btn" aria-pressed="false">Аркуші А4</button>
+<button class="btn" aria-pressed="false">Зшивання</button>
+</div>
+<div class="desk"><div class="scene" role="img"></div></div>
+<div class="bar">
+<button class="btn" aria-label="Назад">←</button>
+<span aria-live="polite"></span>
+<button class="btn btn-primary" aria-label="Далі">→</button>
+</div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('mkb27'), scene=root.querySelector('.scene'),label=root.querySelector('.bar span'),buttons=[...root.querySelectorAll('button')],pics=ASSETS_HERE;
+const titles=['Обкладинка · А5','Січень','Лютий · Березень','Квітень · Травень','Червень · Липень','Серпень · Вересень','Жовтень · Листопад','Грудень','Задня обкладинка'];
+const pairs=[[15,0],[1,14],[13,2],[3,12],[11,4],[5,10],[9,6],[7,8]];
+const printed=['Обкладинка','Чистий зворот','Грудень · Січень','Лютий · Листопад','Жовтень · Березень','Квітень · Вересень','Серпень · Травень','Червень · Липень'];
+const steps=['1. Обкладинка чистим боком догори','2. Зверху — лютий і листопад','3. Далі — квітень і вересень','4. У центрі — червень і липень','5. Шов уздовж згину','6. Зігнута книжка · А5'];
+let mode=0,pos=0,previous=-1,last=-1;
+function node(parent,cls){let el=document.createElement('div');el.className=cls;parent.append(el);return el}
+function face(parent,id,back=false){const f=node(parent,'face'+(back?' rear':''));f.style.backgroundImage='url('+pics[id]+')'}
+function spread(parent,ids){const s=node(parent,'sheet');ids.forEach(i=>face(s,i));return s}
+function sew(){node(scene,'thread')}
+function draw(){
+const max=[8,7,5][mode];
+buttons.slice(0,3).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+buttons[3].disabled=pos===0;buttons[4].disabled=pos===max;
+let caption=mode===0?titles[pos]:mode===1?['Обкладинка','Аркуш 1','Аркуш 2','Аркуш 3'][pos>>1]+' · '+(pos%2?'зворот':'лице')+' — '+printed[pos]:steps[pos];
+label.textContent=caption;scene.setAttribute('aria-label',caption);
+const book=mode===0||mode===2&&pos===5;
+if(mode!==previous||mode!==0)scene.replaceChildren();
+scene.style.transform="none";
+if(book){
+const turn=mode===0?pos:0;
+scene.style.transform='translateX('+(turn===0?-25:turn===8?25:0)+'%) rotateX(5deg)';
+if(!scene.children.length)for(let i=0;i<8;i++){const l=node(scene,'leaf');face(l,2*i);face(l,2*i+1,true)}
+scene.querySelectorAll('.leaf').forEach((l,i)=>{
+const left=i<turn;
+l.style.transform='translateZ('+(left?i:7-i)*.45+'px) rotateY('+(left?-179:1)+'deg)';
+l.style.zIndex=String(left?i+1:8-i);
+});
+scene.querySelector('.thread')?.remove();
+if(turn===4)sew();
+}else if(mode===1){
+const sheet=spread(scene,pairs[pos]);
+if(previous===1&&Math.floor(last/2)===Math.floor(pos/2)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)sheet.animate([{transform:'rotateY(88deg)'},{transform:'rotateY(0deg)'}],{duration:350});
+}else{
+const depth=Math.min(3,pos);
+scene.style.transform='rotateX(22deg) scale(.92)';
+for(let i=0;i<=depth;i++){
+const sheet=spread(scene,pairs[2*i+1]);
+const t='translate3d(0,'+((depth-2*i)*2.6)+'%,'+i*3+'px)';
+sheet.style.transform=t;
+if(i===depth&&pos<4&&!matchMedia('(prefers-reduced-motion: reduce)').matches)sheet.animate([{transform:'translateY(-65%)',opacity:0},{transform:t,opacity:1}],{duration:520});
+}
+if(pos===4){sew();scene.lastChild.style.transform='translate3d(0,-7.8%,14px)'}
+}
+previous=mode;last=pos;
+}
+buttons.forEach((b,i)=>b.onclick=()=>{if(i<3){mode=i;pos=0}else pos+=i===3?-1:1;draw();});
+draw()
+})();
+</script>
